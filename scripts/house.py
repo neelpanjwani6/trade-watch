@@ -154,11 +154,40 @@ def list_filings(year):
     return sorted(filings, key=lambda f: f["reported"], reverse=True)
 
 
+_tickers = None
+
+
+def read_scanned(pdf, filing, base):
+    """Paper filings: read with OCR, then look up tickers from company names."""
+    global _tickers
+    import ocr
+    from tickers import Tickers
+    _tickers = _tickers or Tickers()
+    trades = []
+    for row in ocr.parse_scanned(pdf):
+        match = _tickers.find(row["company"])
+        lag = days_between(row["traded"], filing["reported"])
+        if not match or not 0 <= lag <= 3 * 365:
+            continue   # not a listed stock, or a date that can't be right
+        trades.append({**base, "ticker": match[0], "company": match[1], "type": row["type"],
+                       "owner": row["owner"], "amount": row["amount"], "traded": row["traded"],
+                       "reported": filing["reported"], "lag_days": lag,
+                       "source": filing["pdf"], "ocr": True})
+    return trades
+
+
 def read_filing(filing, parties):
     """Download one PTR PDF and return its trades."""
     person = parties.find("House", filing["last"], filing["first"], filing["state"], filing["district"])
+    pdf = get(filing["pdf"]).content
+    with pdfplumber.open(io.BytesIO(pdf)) as doc:
+        has_text = sum(len(p.extract_text() or "") for p in doc.pages[:2]) > 50
+    if not has_text:
+        base = {"name": person.get("full") or f"{filing['first']} {filing['last']}",
+                "party": person.get("party", ""), "state": filing["state"], "group": "House"}
+        return read_scanned(pdf, filing, base)
     trades = []
-    for row in parse_pdf(io.BytesIO(get(filing["pdf"]).content)):
+    for row in parse_pdf(io.BytesIO(pdf)):
         if not row["ticker"]:
             continue   # bonds, private funds, property: no stock ticker
         traded = us_to_iso(row["traded"])

@@ -154,7 +154,7 @@ footer a{color:var(--ink)}
   <h2>Where this comes from</h2>
   <p id="upd" style="font-weight:600"></p>
   <p>Checked every few hours from three official sources: House trade reports from the House Clerk, Senate trade reports from the Senate's eFD site, and billionaires' insider trades (SEC Form 4) from EDGAR. Party labels come from the public congress-legislators dataset. The President's trade is from CBS News reporting on his financial disclosure.</p>
-  <p>Members of Congress must report a trade within 45 days, so every trade here was public weeks after it happened. Amounts are the ranges filers report, not exact figures. Trades by spouses and children count too. Executive-branch filers like the President report on a different form. Billionaires' insider filings cover only their own companies' stock and are due within two business days; only open-market buys and sales are shown, not grants, option exercises or gifts. Bonds and private funds without a stock ticker are left out, and scanned paper filings can't be read automatically.</p>
+  <p>Members of Congress must report a trade within 45 days, so every trade here was public weeks after it happened. Amounts are the ranges filers report, not exact figures. Trades by spouses and children count too. Executive-branch filers like the President report on a different form. Billionaires' insider filings cover only their own companies' stock and are due within two business days; only open-market buys and sales are shown, not grants, option exercises or gifts. Bonds and private funds without a stock ticker are left out. Some members file scanned paper forms; those are read with OCR (text recognition), company names are matched to tickers using the SEC's official list, and any row that can't be read clearly is skipped rather than guessed, so a few of their trades may be missing.</p>
 </footer>
 </div>
 
@@ -316,7 +316,7 @@ function rPeople(){
     return `<article class="card"><div class="top"><span class="who" style="font-size:19px">${esc(n)}</span>${p?`<span class="tag" style="background:${p=="R"?"var(--ruby)":p=="D"?"var(--sap)":"var(--line)"}">${p}</span>`:""}</div>
 <div class="co" style="margin-top:-8px">${esc(role)} · files ${ch=="Executive"?"OGE forms":ch=="House"?"House PTRs":ch=="Senate"?"Senate eFD":"SEC Form 4"}</div>
 <div>${esc(why)}</div>
-<div class="src">${mine.length?`${mine.length} trade${mine.length>1?"s":""} in the last year · latest ${esc(last.ticker)}, reported ${fmt(last.reported)}`:(ch=="Executive"?"Files with the Office of Government Ethics, which this site doesn't read automatically yet.":ch=="Billionaire"?"No open-market buys or sales reported to the SEC in the last year.":"No readable stock trades in the last year. Some members file scanned paper forms, which can't be read yet.")}</div>
+<div class="src">${mine.length?`${mine.length} trade${mine.length>1?"s":""} in the last year · latest ${esc(last.ticker)}, reported ${fmt(last.reported)}`:(ch=="Executive"?"Files with the Office of Government Ethics, which this site doesn't read automatically yet.":ch=="Billionaire"?"No open-market buys or sales reported to the SEC in the last year.":"No readable stock trades in the last year.")}</div>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="fol" data-n="${esc(n)}" aria-pressed="${on}" style="height:44px;padding:0 16px;border-radius:22px;font-weight:700;${on?"background:var(--sap)":"border:1.5px solid var(--line)"}">${on?"Following":"Follow"}</button>${mine.length?`<button class="see" data-n="${esc(n)}" style="height:44px;padding:0 12px;font-weight:600;text-decoration:underline">See trades</button>`:""}</div></article>`}).join("")}</div>`;
 }
 
@@ -430,7 +430,7 @@ const SRC={House:"House Clerk filing",Senate:"Senate eFD filing",Billionaire:"SE
 const useSnapshot=()=>{prep();drawFigs();show(false)};
 fetch("trades.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{
   const list=Array.isArray(d)?d:d?.trades,ok=s=>/^\d{4}-\d{2}-\d{2}$/.test(s);
-  const live=(Array.isArray(list)?list:[]).filter(t=>t&&t.ticker&&ok(t.traded)&&ok(t.reported)&&SRC[t.group]).map(t=>({name:String(t.name),party:String(t.party||""),state:String(t.state||""),chamber:t.group,ticker:String(t.ticker),company:String(t.company||""),type:["buy","sell","exchange"].includes(t.type)?t.type:"exchange",amount:String(t.amount),traded:t.traded,reported:t.reported,owner:t.owner=="Self"?"":String(t.owner||""),source:SRC[t.group]}));
+  const live=(Array.isArray(list)?list:[]).filter(t=>t&&t.ticker&&ok(t.traded)&&ok(t.reported)&&SRC[t.group]).map(t=>({name:String(t.name),party:String(t.party||""),state:String(t.state||""),chamber:t.group,ticker:String(t.ticker),company:String(t.company||""),type:["buy","sell","exchange"].includes(t.type)?t.type:"exchange",amount:String(t.amount),traded:t.traded,reported:t.reported,owner:t.owner=="Self"?"":String(t.owner||""),source:SRC[t.group]+(t.ocr?" (scanned, read by OCR)":"")}));
   if(!live.length)return useSnapshot();
   // Live data covers Congress and billionaires; only the White House trades come from the snapshot.
   TR=live.concat(RAW.map(toTrade).filter(t=>t.chamber=="Executive"));

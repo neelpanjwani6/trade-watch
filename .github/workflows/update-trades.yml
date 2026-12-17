@@ -17,7 +17,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -25,6 +25,9 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+
+      - name: Install OCR tools (for scanned paper filings)
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr poppler-utils
 
       - run: pip install -r requirements.txt
 
