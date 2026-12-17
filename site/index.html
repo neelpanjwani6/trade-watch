@@ -148,7 +148,7 @@ footer a{color:var(--teal)}
   <h2>Where this comes from</h2>
   <p id="upd" style="color:var(--ink);font-weight:600"></p>
   <p>Snapshot of real disclosures collected on 17 December 2026 from public trackers (Quiver Quantitative, TrendSpider, HoldingsIntel, Dave Manuel) and CBS News reporting on the President's financial disclosure. Run the companion watcher script and put its trades.json next to this page to see live House filings.</p>
-  <p>Members of Congress must report a trade within 45 days, so every trade here was public weeks after it happened. Amounts are the ranges filers report, not exact figures. Trades by spouses and children count too. Executive-branch filers like the President report on a different form.</p>
+  <p>Members of Congress must report a trade within 45 days, so every trade here was public weeks after it happened. Amounts are the ranges filers report, not exact figures. Trades by spouses and children count too. Executive-branch filers like the President report on a different form. Bonds and private funds without a stock ticker are left out, and scanned paper filings can't be read automatically.</p>
 </footer>
 
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
@@ -240,7 +240,7 @@ let TR=RAW.map(toTrade);
 const prep=()=>TR.forEach(t=>t.lag=Math.round((pd(t.reported)-pd(t.traded))/DAY));
 prep();
 
-let st={tab:"trades",side:"all",sort:"reported",chamber:"all",follow:false,q:""};
+let st={tab:"trades",side:"all",sort:"reported",chamber:"all",follow:false,q:"",limit:60};
 let follows=new Set();
 try{follows=new Set(JSON.parse(localStorage.getItem("tw-follow")||"[]"))}catch(e){}
 const saveF=()=>{try{localStorage.setItem("tw-follow",JSON.stringify([...follows]))}catch(e){}};
@@ -269,14 +269,16 @@ function card(t){
 <div class="who">${who(t)}</div>
 <div class="amt">${esc(t.amount)}</div>
 <div class="tl"><span><small>Traded</small>${fmt(t.traded)}</span><i></i><span><small>Reported</small>${fmt(t.reported)}</span></div>
-<span class="lag${t.lag>45?" late":""}">${t.lag==0?"Reported same day":t.lag+" days to report"}${t.lag>45?" · over 45":""}</span>
+<span class="lag${t.lag>45?" late":""}">${t.lag<0?"Filing lists a trade date after the report date":t.lag==0?"Reported same day":t.lag+" days to report"}${t.lag>45?" · over 45":""}</span>
 <span class="src">Source: ${esc(t.source)}</span></article>`;
 }
 
+const PAGE=60;
+const more=n=>n>st.limit?`<p style="text-align:center;margin-top:22px"><button id="more" style="height:48px;padding:0 24px;border-radius:24px;border:1.5px solid var(--ink);font-weight:700">Show ${Math.min(PAGE,n-st.limit)} more of ${n-st.limit} left</button></p>`:"";
 function rTrades(){
   const r=filtered();
   const note=st.q?`<p class="note">${r.length} trade${r.length==1?"":"s"} matching “${esc(st.q)}”.</p>`:"";
-  return note+(r.length?`<div class="grid">${r.map(card).join("")}</div>`:`<p class="empty">No trades match. Try another stock, or clear the filters.</p>`);
+  return note+(r.length?`<div class="grid">${r.slice(0,st.limit).map(card).join("")}</div>${more(r.length)}`:`<p class="empty">No trades match. Try another stock, or clear the filters.</p>`);
 }
 
 function rPeople(){
@@ -294,11 +296,11 @@ function rLag(){
   const r=filtered().sort((a,b)=>b.lag-a.lag),max=Math.max(60,...r.map(t=>t.lag));
   const byP={};r.forEach(t=>(byP[t.name]=byP[t.name]||[]).push(t.lag));
   const avg=Object.entries(byP).map(([n,l])=>[n,Math.round(l.reduce((a,b)=>a+b,0)/l.length),l.length]).sort((a,b)=>b[1]-a[1]);
-  const row=(label,sub,d)=>`<div class="lr"><div class="ll"><b>${label}</b><small>${sub}</small></div><div class="lt"><i style="width:${d/max*100}%" class="${d>45?"late":""}"></i><span class="m45" style="left:${45/max*100}%"></span></div><div class="ln2">${d}d</div></div>`;
+  const row=(label,sub,d)=>`<div class="lr"><div class="ll"><b>${label}</b><small>${sub}</small></div><div class="lt"><i style="width:${Math.max(0,d)/max*100}%" class="${d>45?"late":""}"></i><span class="m45" style="left:${45/max*100}%"></span></div><div class="ln2">${d}d</div></div>`;
   return `<style>.lr{display:grid;grid-template-columns:minmax(0,15em) 1fr 3.2em;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.ll small{display:block;color:var(--mute);font-size:13px}.lt{position:relative;height:14px;background:var(--card);border-radius:7px}.lt i{display:block;height:100%;border-radius:7px;background:var(--teal)}.lt i.late{background:var(--claret)}.m45{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink)}.ln2{font-weight:800;text-align:right}h2{font-size:24px;margin:26px 0 4px}@media(max-width:600px){.lr{grid-template-columns:1fr 3em}.lt{grid-column:1/-1;grid-row:2}}</style>
 <p class="note">Each bar runs from the day of the trade to the day it was made public. The black line marks 45 days, the legal deadline for members of Congress. Claret bars went past it.</p>
 <h2>Average gap by person</h2>${avg.map(([n,d,c])=>row(esc(n),c+" trade"+(c>1?"s":""),d)).join("")}
-<h2>Every trade, longest gap first</h2>${r.map(t=>row(`${esc(t.ticker)} <span class="${t.type}">${t.type=="buy"?"bought":"sold"}</span>`,`${esc(t.name)} · traded ${fmt(t.traded)}, reported ${fmt(t.reported)}`,t.lag)).join("")}`;
+<h2>Every trade, longest gap first</h2>${r.slice(0,st.limit).map(t=>row(`${esc(t.ticker)} <span class="${t.type}">${t.type=="buy"?"bought":"sold"}</span>`,`${esc(t.name)} · traded ${fmt(t.traded)}, reported ${fmt(t.reported)}`,t.lag)).join("")}${more(r.length)}`;
 }
 
 const R={trades:rTrades,people:rPeople,lag:rLag};
@@ -306,6 +308,7 @@ const skel=()=>`<div class="grid sk">${Array.from({length:6},()=>`<div class="ca
 let tok=0;
 function show(skeleton){
   const n=++tok;
+  if(skeleton)st.limit=PAGE;
   if(skeleton){view.classList.remove("in");view.innerHTML=skel();view.setAttribute("aria-busy","true")}
   const go=()=>{if(n!=tok)return;view.innerHTML=R[st.tab]();view.removeAttribute("aria-busy");view.classList.remove("in");void view.offsetWidth;view.classList.add("in")};
   skeleton?setTimeout(go,380):go();
@@ -386,6 +389,7 @@ res.addEventListener("click",e=>{const b=e.target.closest(".hit");b&&pick(b.data
 // Delegated clicks in the view and the filter chip
 document.addEventListener("click",e=>{
   const f=e.target.closest(".fol"),s=e.target.closest(".see"),x=e.target.closest("#qx");
+  if(e.target.closest("#more")){const y=scrollY;st.limit+=PAGE;show(false);scrollTo(0,y)}
   if(f){const n=f.dataset.n;follows.has(n)?follows.delete(n):follows.add(n);saveF();show(false);document.querySelector(`.fol[data-n="${CSS.escape(n)}"]`)?.focus()}
   if(s){st.q=s.dataset.n;q.value="";setTab("trades")}
   if(x){st.q="";q.value="";collapse();show(true)}
