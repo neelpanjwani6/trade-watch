@@ -1,0 +1,10 @@
+# No build step: Netlify just serves the site folder.
+[build]
+  publish = "site"
+  command = ""
+
+# Make browsers always fetch the newest trades.
+[[headers]]
+  for = "/trades.json"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"

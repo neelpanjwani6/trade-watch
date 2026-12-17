@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Politician trade watch</title>
+<meta name="claude:search" content="A tracker of stock trades disclosed by US politicians, showing each trade with the date it was made, the date it was reported and the gap between them. Visitors search a ticker to see who traded it recently, browse key figures, follow people and sort by reporting lag. Newspaper-style pink page with teal buys and claret sells, like a congressional stock-trading tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--ink:light-dark(#1a1817,#f6ebe6);--card:light-dark(#fff4f0,#271d19);--line:light-dark(#efc4b8,#3d2e27);--mute:light-dark(#6a5852,#bba79f);--teal:light-dark(#0d7680,#56bcc5);--claret:light-dark(#990f3d,#ff7a9e);--sk:light-dark(#f5cdc2,#352821)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding-inline:max(5vw,16px);max-width:1240px;margin:0 auto}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.buy{color:var(--teal)}.sell{color:var(--claret)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding-top:28px;padding-bottom:8px;display:flex;flex-wrap:wrap;gap:16px 24px;align-items:flex-end;justify-content:space-between}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:800;margin:0 0 6px;letter-spacing:-.02em}
+.lede{margin:0;max-width:62ch;color:var(--mute)}
+.tools{display:flex;gap:10px;align-items:center;position:relative}
+#srch{display:flex;align-items:center;height:48px;width:48px;border-radius:24px;background:var(--card);border:1.5px solid var(--line);overflow:hidden;transition:width .45s cubic-bezier(.2,.9,.25,1.15)}
+#srch.open{width:min(360px,calc(100vw - 32px))}
+#sbtn{flex:none;width:45px;height:45px;display:grid;place-items:center}
+#q{flex:1;border:0;background:none;font:inherit;font-size:16px;color:var(--ink);padding:0 14px 0 0;opacity:0;transition:opacity .2s .15s}
+#srch.open #q{opacity:1}
+#q:focus{outline:none}
+#res{position:absolute;top:56px;right:0;width:min(420px,calc(100vw - 32px));background:var(--card);border:1.5px solid var(--line);border-radius:16px;box-shadow:0 18px 40px -18px #0006;padding:8px;z-index:20;display:none;max-height:60vh;overflow:auto}
+#res.show{display:block}
+.hit{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px}
+.hit:hover,.hit:focus-visible{background:var(--bg)}
+.hit b{font-size:17px}.hit small{display:block;color:var(--mute);font-size:14px}
+.empty{padding:12px;color:var(--mute)}
+#mag{height:48px;padding:0 22px;border-radius:24px;background:var(--ink);color:var(--bg);font-weight:700;transition:transform .25s cubic-bezier(.2,.9,.3,1.3);will-change:transform;white-space:nowrap}
+#mag span{display:inline-block;transition:transform .25s cubic-bezier(.2,.9,.3,1.3)}
+</style>
+<header class="band">
+  <div>
+    <h1>Politician trade watch</h1>
+    <p class="lede">Stock trades US politicians have disclosed: what they bought or sold, the day they traded, the day they told the public, and how long that took.</p>
+  </div>
+  <div class="tools">
+    <div id="srch" role="search">
+      <button id="sbtn" aria-label="Search stocks" aria-expanded="false" aria-controls="q">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg>
+      </button>
+      <input id="q" type="search" placeholder="Ticker or company, e.g. NVDA" autocomplete="off" aria-label="Search a stock">
+    </div>
+    <div id="res" role="listbox" aria-label="Stock search results"></div>
+    <button id="mag"><span>My watchlist</span></button>
+  </div>
+</header>
+
+<style>
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding-top:18px;padding-bottom:18px}
+.fig{border-top:3px solid var(--ink);padding-top:8px}
+.fig b{display:block;font-size:clamp(26px,3.6vw,40px);font-weight:800;line-height:1.05}
+.fig span{font-size:14px;color:var(--mute)}
+.fig.hot{border-color:var(--claret)}.fig.hot b{color:var(--claret)}
+@media(max-width:640px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band figs" id="figs" aria-label="Key figures"></section>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-top:6px;padding-bottom:14px;background:var(--bg)}@media(min-width:900px){.bar{position:sticky;top:0;z-index:10}}
+.pills{position:relative;display:inline-flex;background:var(--card);border:1.5px solid var(--line);border-radius:26px;padding:4px}
+.pills button{position:relative;z-index:1;height:40px;padding:0 16px;border-radius:20px;font-weight:600;font-size:15px;transition:color .3s}
+.pills button[aria-selected=true]{color:var(--bg)}
+.glide{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:20px;background:var(--ink);transition:transform .42s cubic-bezier(.3,1.3,.4,1),width .42s cubic-bezier(.3,1.3,.4,1)}
+.right{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#mbtn{height:48px;padding:0 16px;border-radius:24px;border:1.5px solid var(--line);background:var(--card);font-weight:600;display:flex;gap:8px;align-items:center}
+#menu{position:fixed;z-index:30;width:250px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:6px;box-shadow:0 22px 50px -20px #0007;opacity:0;transform:scale(.6);pointer-events:none;transition:opacity .18s,transform .3s cubic-bezier(.2,1.2,.35,1)}
+#menu.open{opacity:1;transform:none;pointer-events:auto}
+#menu p{margin:6px 10px 2px;font-size:13px;color:var(--mute)}
+#menu button{display:flex;justify-content:space-between;width:100%;padding:10px;border-radius:10px;text-align:left;font-size:15px}
+#menu button:hover,#menu button:focus-visible{background:var(--bg)}
+#menu button[aria-checked=true]::after{content:"✓";font-weight:800;color:var(--teal)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 6px 0 12px;border-radius:16px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:600}
+.chip button{width:24px;height:24px;border-radius:12px;color:var(--bg)}
+</style>
+<nav class="band bar" aria-label="Views">
+  <div class="pills" id="tabs" role="tablist">
+    <span class="glide"></span>
+    <button role="tab" data-v="trades" aria-selected="true">Trades</button>
+    <button role="tab" data-v="people" aria-selected="false">People</button>
+    <button role="tab" data-v="lag" aria-selected="false">Report lag</button>
+  </div>
+  <div class="right">
+    <span id="qchip"></span>
+    <div class="pills" id="side" role="tablist" aria-label="Buy or sell">
+      <span class="glide"></span>
+      <button role="tab" data-v="all" aria-selected="true">All</button>
+      <button role="tab" data-v="buy" aria-selected="false">Buys</button>
+      <button role="tab" data-v="sell" aria-selected="false">Sells</button>
+    </div>
+    <button id="mbtn" aria-haspopup="menu" aria-expanded="false" aria-controls="menu">
+      Sort &amp; filter
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+  </div>
+</nav>
+<div id="menu" role="menu" aria-label="Sort and filter"></div>
+
+<style>
+#view{min-height:60vh;padding-bottom:40px}
+#view.in{animation:in .35s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.tk{font-size:26px;font-weight:800;line-height:1}
+.tag{font-size:13px;font-weight:700;padding:3px 10px;border-radius:12px;color:var(--bg);white-space:nowrap}
+.tag.buy{background:var(--teal)}.tag.sell{background:var(--claret)}.tag.exchange{background:var(--mute)}
+.co{color:var(--mute);font-size:14px;margin-top:-6px}
+.who{font-weight:700}.who small{font-weight:400;color:var(--mute);font-size:14px}
+.amt{font-size:15px}
+.tl{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:14px}
+.tl i{height:2px;background:var(--line);position:relative}
+.tl i::before,.tl i::after{content:"";position:absolute;top:-4px;width:10px;height:10px;border-radius:5px;background:var(--ink)}
+.tl i::after{right:0}.tl i::before{left:0}
+.tl span small{display:block;color:var(--mute);font-size:13px}
+.tl span:last-child{text-align:right}
+.lag{align-self:flex-start;font-size:14px;font-weight:700;padding:3px 10px;border-radius:12px;background:var(--bg)}
+.lag.late{background:var(--claret);color:var(--bg)}
+.src{font-size:13px;color:var(--mute)}
+.sk .card{min-height:190px}
+.sk .ln{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--sk) 30%,var(--card) 50%,var(--sk) 70%);background-size:300% 100%;animation:sh 1.1s linear infinite}
+@keyframes sh{from{background-position:100% 0}to{background-position:0 0}}
+.note{font-size:14px;color:var(--mute);margin:0 0 14px}
+</style>
+<main class="band" id="view" aria-live="polite"></main>
+
+<style>
+footer{border-top:3px solid var(--ink);padding-top:18px;padding-bottom:40px;font-size:14px;color:var(--mute)}
+footer h2{font-size:17px;color:var(--ink);margin:0 0 6px}
+footer p{margin:0 0 10px;max-width:80ch}
+footer a{color:var(--teal)}
+</style>
+<footer class="band">
+  <h2>Where this comes from</h2>
+  <p id="upd" style="color:var(--ink);font-weight:600"></p>
+  <p>Snapshot of real disclosures collected on 17 December 2026 from public trackers (Quiver Quantitative, TrendSpider, HoldingsIntel, Dave Manuel) and CBS News reporting on the President's financial disclosure. Run the companion watcher script and put its trades.json next to this page to see live House filings.</p>
+  <p>Members of Congress must report a trade within 45 days, so every trade here was public weeks after it happened. Amounts are the ranges filers report, not exact figures. Trades by spouses and children count too. Executive-branch filers like the President report on a different form.</p>
+</footer>
+
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+
+<script>
+{
+// name, party, state, chamber, ticker, company, type, amount, traded, reported, owner, source
+const RAW=[
+["Donald Trump","R","","Executive","NVDA","Nvidia","buy","$500,001 - $1,000,000","2026-01-06","2026-05-14","","CBS News"],
+["Roger Williams","R","TX","House","JPM","JPMorgan Chase","buy","$1,001 - $15,000","2025-12-22","2026-01-15","","Quiver Quantitative"],
+["Markwayne Mullin","R","OK","Senate","GS","Goldman Sachs","sell","$15,001 - $50,000","2025-12-18","2026-01-13","","Quiver Quantitative"],
+["David J. Taylor","R","OH","House","AVGO","Broadcom","sell","$1,001 - $15,000","2026-01-08","2026-01-21","","Quiver Quantitative"],
+["Gilbert Cisneros","D","CA","House","ANET","Arista Networks","buy","$1,001 - $15,000","2026-01-30","2026-02-13","","TrendSpider"],
+["Thomas H. Kean Jr.","R","NJ","House","JNJ","Johnson & Johnson","sell","$1,001 - $15,000","2026-06-29","2026-07-15","","HoldingsIntel"],
+["John McGuire","R","VA","House","MS","Morgan Stanley","buy","$1,001 - $15,000","2026-07-10","2026-07-17","","Quiver Quantitative"],
+["Rich McCormick","R","GA","House","JNJ","Johnson & Johnson","sell","$1,001 - $15,000","2026-07-30","2026-08-14","","HoldingsIntel"],
+["Richard Blumenthal","D","CT","Senate","STLN","Starling Oncology","sell","$15,001 - $50,000","2026-09-18","2026-10-26","","TrendSpider"],
+["Richard Blumenthal","D","CT","Senate","STLN","Starling Oncology","sell","$1,001 - $15,000","2026-09-18","2026-10-26","","TrendSpider"],
+["Richard Blumenthal","D","CT","Senate","STLN","Starling Oncology","sell","$15,001 - $50,000","2026-09-22","2026-10-26","","TrendSpider"],
+["Richard Blumenthal","D","CT","Senate","STLN","Starling Oncology","sell","$1,001 - $15,000","2026-09-22","2026-10-26","","TrendSpider"],
+["Richard Blumenthal","D","CT","Senate","STLN","Starling Oncology","sell","$1,001 - $15,000","2026-09-23","2026-10-26","","TrendSpider"],
+["Cleo Fields","D","LA","House","NVDA","Nvidia","buy","$1,001 - $15,000","2026-10-01","2026-10-22","","TrendSpider"],
+["Cleo Fields","D","LA","House","TSM","Taiwan Semiconductor","buy","$1,001 - $15,000","2026-10-09","2026-10-22","","TrendSpider"],
+...[["AAPL","Apple","$250,001 - $500,000"],["MSFT","Microsoft","$250,001 - $500,000"],["COST","Costco","$250,001 - $500,000"],["GOOG","Alphabet","$100,001 - $250,000"],["AMZN","Amazon","$100,001 - $250,000"],["WMT","Walmart","$50,001 - $100,000"],["ABT","Abbott Laboratories","$50,001 - $100,000"],["NVDA","Nvidia","$15,001 - $50,000"],["TSLA","Tesla","$15,001 - $50,000"],["V","Visa","$15,001 - $50,000"],["MA","Mastercard","$15,001 - $50,000"],["VZ","Verizon","$15,001 - $50,000"],["MCD","McDonald's","$15,001 - $50,000"],["CMG","Chipotle","$15,001 - $50,000"],["TJX","TJX Companies","$15,001 - $50,000"],["SBUX","Starbucks","$15,001 - $50,000"]].map(([t,c,a])=>["Pete Sessions","R","TX","House",t,c,"sell",a,"2026-10-02","2026-10-27","","TrendSpider"]),
+["Pete Sessions","R","TX","House","HON","Honeywell","sell","$1,001 - $15,000","2026-10-01","2026-10-27","","TrendSpider"],
+["Pete Sessions","R","TX","House","PG","Procter & Gamble","sell","$1,001 - $15,000","2026-10-08","2026-10-27","","TrendSpider"],
+["Pete Sessions","R","TX","House","COST","Costco","sell","$100,001 - $250,000","2026-10-13","2026-10-27","","TrendSpider"],
+["Pete Sessions","R","TX","House","CVX","Chevron","sell","$15,001 - $50,000","2026-10-14","2026-10-27","","TrendSpider"],
+["Pete Sessions","R","TX","House","XOM","ExxonMobil","sell","$1,001 - $15,000","2026-10-14","2026-10-27","","TrendSpider"],
+["Pete Sessions","R","TX","House","BRK.B","Berkshire Hathaway","sell","$15,001 - $50,000","2026-10-15","2026-10-27","","TrendSpider"],
+["Pete Sessions","R","TX","House","IBM","IBM","sell","$1,001 - $15,000","2026-10-20","2026-10-27","","TrendSpider"],
+["Pete Sessions","R","TX","House","PEP","PepsiCo","sell","$1,001 - $15,000","2026-10-21","2026-10-27","","TrendSpider"],
+["Pete Sessions","R","TX","House","HD","Home Depot","sell","$1,001 - $15,000","2026-10-22","2026-10-27","","TrendSpider"],
+["Pete Sessions","R","TX","House","LOW","Lowe's","sell","$15,001 - $50,000","2026-10-22","2026-10-27","","TrendSpider"],
+["Pete Sessions","R","TX","House","AMZN","Amazon","sell","$15,001 - $50,000","2026-10-27","2026-10-27","","TrendSpider"],
+["Pete Sessions","R","TX","House","MCD","McDonald's","sell","$1,001 - $15,000","2026-10-27","2026-10-27","","TrendSpider"],
+["Kevin Hern","R","OK","House","TXN","Texas Instruments","sell","$15,001 - $50,000","2026-10-14","2026-10-28","","TrendSpider"],
+["Kevin Hern","R","OK","House","ASML","ASML Holding","sell","$15,001 - $50,000","2026-10-23","2026-10-28","","TrendSpider"],
+["Kevin Hern","R","OK","House","STX","Seagate Technology","sell","$15,001 - $50,000","2026-10-23","2026-10-28","","TrendSpider"],
+...[["LRCX","Lam Research","buy"],["PLD","Prologis","buy"],["RPM","RPM International","buy"],["T","AT&T","buy"],["MPC","Marathon Petroleum","sell"],["V","Visa","sell"]].map(([t,c,s])=>["David J. Taylor","R","OH","House",t,c,s,"$1,001 - $15,000","2026-10-15","2026-10-29","","TrendSpider"]),
+["Josh Gottheimer","D","NJ","House","MSFT","Microsoft call option, $335 strike","buy","$500,001 - $1,000,000","2026-11-11","2026-12-15","Joint","HoldingsIntel"],
+["Josh Gottheimer","D","NJ","House","MSFT","Microsoft call option, $340 strike","buy","$250,001 - $500,000","2026-11-11","2026-12-15","Joint","HoldingsIntel"],
+["Josh Gottheimer","D","NJ","House","MSFT","Microsoft call option, $340 strike","sell","$250,001 - $500,000","2026-11-11","2026-12-15","Joint","HoldingsIntel"],
+["Josh Gottheimer","D","NJ","House","UTZ","Utz Brands","sell","$1,001 - $15,000","2026-11-23","2026-12-15","Joint","Dave Manuel"],
+["William R. Timmons IV","R","SC","House","SPCX","SpaceX","sell","$50,001 - $100,000","2026-11-17","2026-12-15","","HoldingsIntel"],
+["Mitch McConnell","R","KY","Senate","WFC","Wells Fargo","buy","$15,001 - $50,000","2026-12-01","2026-12-15","Spouse","HoldingsIntel"],
+["Alan Armstrong","R","OK","Senate","BOND","Florida State Transportation revenue bond","buy","$15,001 - $50,000","2026-11-25","2026-12-15","Joint","Dave Manuel"],
+["Gilbert Cisneros","D","CA","House","APP","AppLovin","buy","$1,001 - $15,000","2026-11-20","2026-12-15","","HoldingsIntel"],
+["Gilbert Cisneros","D","CA","House","NVS","Novartis","buy","$1,001 - $15,000","2026-11-23","2026-12-15","","HoldingsIntel"],
+["Gilbert Cisneros","D","CA","House","TDY","Teledyne Technologies","sell","$15,001 - $50,000","2026-11-23","2026-12-15","","HoldingsIntel"],
+["Gilbert Cisneros","D","CA","House","FINMF","Leonardo","sell","$1,001 - $15,000","2026-11-27","2026-12-15","","HoldingsIntel"],
+...[["BOOT","Boot Barn","buy"],["COMP","Compass","buy"],["SHAK","Shake Shack","buy"],["ETN","Eaton","sell"],["CYTK","Cytokinetics","buy"],["AZTA","Azenta","buy"],["UFPI","UFP Industries","buy"],["DSGX","Descartes Systems","buy"]].map(([t,c,s])=>["Gilbert Cisneros","D","CA","House",t,c,s,"$1,001 - $15,000","2026-12-01","2026-12-15","","HoldingsIntel"]),
+["Grace Meng","D","NY","House","LHX","L3Harris Technologies","sell","$1,001 - $15,000","2026-11-16","2026-12-16","Spouse","HoldingsIntel"],
+["Grace Meng","D","NY","House","GOOGL","Alphabet","buy","$1,001 - $15,000","2026-11-20","2026-12-16","Child","HoldingsIntel"],
+["Grace Meng","D","NY","House","GOOGL","Alphabet","buy","$1,001 - $15,000","2026-11-20","2026-12-16","Joint","HoldingsIntel"]
+];
+
+// Key figures whose trades matter, and why.
+const PEOPLE=[
+["Donald Trump","R","President","Executive","Disclosed 3,642 stock transactions for the first quarter of 2026, run by his advisers."],
+["JD Vance","R","Vice President","Executive","Holds venture funds, ETFs and Bitcoin; little active trading disclosed."],
+["Pete Hegseth","R","Defense Secretary","Executive","Sold 23 stocks the week before the April 2025 tariff announcement."],
+["Scott Bessent","R","Treasury Secretary","Executive","Ex-hedge fund manager; divested holdings to take the job."],
+["Marco Rubio","R","Secretary of State","Executive","Only 2 disclosed trades from Feb 2025 to Jul 2026."],
+["Hakeem Jeffries","D","Incoming House Speaker","House","Has called for a ban on congressional stock trading."],
+["Mike Johnson","R","House Speaker until 3 Jan","House","Controls whether a trading ban reaches the House floor."],
+["Chuck Schumer","D","Incoming Senate majority leader","Senate","Will set the Senate agenda from January 2027."],
+["John Thune","R","Senate majority leader until 3 Jan","Senate","Leads the Senate until the new Congress."],
+["Nancy Pelosi","D","Representative, CA","House","19 trades in 2025 worth about $51.7M, among the biggest by volume."],
+["Michael McCaul","R","Representative, TX","House","Most trading volume in Congress in 2025: 1,008 trades, about $57.7M."],
+["Ro Khanna","D","Representative, CA","House","4,107 trades in 2025, the most of any member."],
+["Gilbert Cisneros","D","Representative, CA","House","1,791 trades disclosed since January 2025."],
+["Lisa McClain","R","Representative, MI","House","1,443 trades since January 2025, heavy in Nvidia and chip stocks."],
+["Alan Armstrong","R","Senator, OK","Senate","732 trades since January 2025, the busiest senator."],
+["Josh Gottheimer","D","Representative, NJ","House","Trades large Microsoft option positions."],
+["Jefferson Shreve","R","Representative, IN","House","631 trades since 2025, estimated $71M to $315M in volume."],
+["Pete Sessions","R","Representative, TX","House","Sold dozens of large-cap stocks in October 2026."],
+["Mitch McConnell","R","Senator, KY","Senate","Spouse's bank-stock purchases disclosed in December 2026."],
+["Richard Blumenthal","D","Senator, CT","Senate","Sold Starling Oncology shares in a series of trades in September 2026."]
+];
+
+const DAY=864e5;
+const pd=s=>new Date(s+"T00:00:00Z");
+const fmt=s=>pd(s).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const low=a=>+String(a).replace(/[^\d -]/g,"").split("-")[0]||0;
+const toTrade=r=>({name:r[0],party:r[1],state:r[2],chamber:r[3],ticker:r[4],company:r[5],type:r[6],amount:r[7],traded:r[8],reported:r[9],owner:r[10],source:r[11]});
+let TR=RAW.map(toTrade);
+const prep=()=>TR.forEach(t=>t.lag=Math.round((pd(t.reported)-pd(t.traded))/DAY));
+prep();
+
+let st={tab:"trades",side:"all",sort:"reported",chamber:"all",follow:false,q:""};
+let follows=new Set();
+try{follows=new Set(JSON.parse(localStorage.getItem("tw-follow")||"[]"))}catch(e){}
+const saveF=()=>{try{localStorage.setItem("tw-follow",JSON.stringify([...follows]))}catch(e){}};
+
+const view=document.getElementById("view"),figs=document.getElementById("figs");
+
+function median(a){const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:Math.round((s[m-1]+s[m])/2)}
+function drawFigs(){
+  const lags=TR.map(t=>t.lag),late=TR.filter(t=>t.lag>45).length,top=TR.reduce((a,b)=>b.lag>a.lag?b:a);
+  const f=[[TR.length,"trades tracked"],[new Set(TR.map(t=>t.name)).size,"people trading"],[median(lags)+" days","median gap, trade to report"],[top.lag+" days","longest gap ("+top.name.split(" ").pop()+", "+top.ticker+")",1]];
+  figs.innerHTML=f.map(([b,s,h])=>`<div class="fig${h?" hot":""}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
+}
+
+function filtered(){
+  const q=st.q.trim().toLowerCase();
+  let r=TR.filter(t=>(st.side=="all"||t.type==st.side)&&(st.chamber=="all"||t.chamber==st.chamber)&&(!st.follow||follows.has(t.name))&&(!q||t.ticker.toLowerCase()==q||t.company.toLowerCase().includes(q)||t.name.toLowerCase().includes(q)));
+  const k={reported:(a,b)=>b.reported.localeCompare(a.reported)||b.traded.localeCompare(a.traded),traded:(a,b)=>b.traded.localeCompare(a.traded),lag:(a,b)=>b.lag-a.lag,amount:(a,b)=>low(b.amount)-low(a.amount)}[st.sort];
+  return r.sort(k);
+}
+
+const who=t=>`${esc(t.name)} <small>${esc([t.party,t.state].filter(Boolean).join("-"))} · ${esc(t.chamber)}${t.owner?" · "+esc(t.owner):""}</small>`;
+function card(t){
+  return `<article class="card">
+<div class="top"><span class="tk ${t.type}">${esc(t.ticker)}</span><span class="tag ${t.type}">${t.type=="buy"?"Bought":t.type=="sell"?"Sold":"Exchanged"}</span></div>
+<div class="co">${esc(t.company)}</div>
+<div class="who">${who(t)}</div>
+<div class="amt">${esc(t.amount)}</div>
+<div class="tl"><span><small>Traded</small>${fmt(t.traded)}</span><i></i><span><small>Reported</small>${fmt(t.reported)}</span></div>
+<span class="lag${t.lag>45?" late":""}">${t.lag==0?"Reported same day":t.lag+" days to report"}${t.lag>45?" · over 45":""}</span>
+<span class="src">Source: ${esc(t.source)}</span></article>`;
+}
+
+function rTrades(){
+  const r=filtered();
+  const note=st.q?`<p class="note">${r.length} trade${r.length==1?"":"s"} matching “${esc(st.q)}”.</p>`:"";
+  return note+(r.length?`<div class="grid">${r.map(card).join("")}</div>`:`<p class="empty">No trades match. Try another stock, or clear the filters.</p>`);
+}
+
+function rPeople(){
+  return `<p class="note">Key figures whose trading could matter, from the White House to the busiest traders in Congress. Follow anyone to filter the feed to them.</p><div class="grid">${PEOPLE.map(([n,p,role,ch,why])=>{
+    const mine=TR.filter(t=>t.name==n),on=follows.has(n);
+    const last=mine.length?mine.reduce((a,b)=>b.reported>a.reported?b:a):null;
+    return `<article class="card"><div class="top"><span class="who" style="font-size:19px">${esc(n)}</span><span class="tag ${p=="D"?"buy":"sell"}" style="background:var(--ink)">${p}</span></div>
+<div class="co" style="margin-top:-8px">${esc(role)} · files ${ch=="Executive"?"OGE forms":ch=="House"?"House PTRs":"Senate eFD"}</div>
+<div>${esc(why)}</div>
+<div class="src">${mine.length?`${mine.length} trade${mine.length>1?"s":""} in this snapshot · latest ${esc(last.ticker)}, reported ${fmt(last.reported)}`:"No trades in this snapshot"}</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="fol" data-n="${esc(n)}" aria-pressed="${on}" style="height:44px;padding:0 16px;border-radius:22px;font-weight:700;${on?"background:var(--ink);color:var(--bg)":"border:1.5px solid var(--ink)"}">${on?"Following":"Follow"}</button>${mine.length?`<button class="see" data-n="${esc(n)}" style="height:44px;padding:0 12px;font-weight:600;text-decoration:underline">See trades</button>`:""}</div></article>`}).join("")}</div>`;
+}
+
+function rLag(){
+  const r=filtered().sort((a,b)=>b.lag-a.lag),max=Math.max(60,...r.map(t=>t.lag));
+  const byP={};r.forEach(t=>(byP[t.name]=byP[t.name]||[]).push(t.lag));
+  const avg=Object.entries(byP).map(([n,l])=>[n,Math.round(l.reduce((a,b)=>a+b,0)/l.length),l.length]).sort((a,b)=>b[1]-a[1]);
+  const row=(label,sub,d)=>`<div class="lr"><div class="ll"><b>${label}</b><small>${sub}</small></div><div class="lt"><i style="width:${d/max*100}%" class="${d>45?"late":""}"></i><span class="m45" style="left:${45/max*100}%"></span></div><div class="ln2">${d}d</div></div>`;
+  return `<style>.lr{display:grid;grid-template-columns:minmax(0,15em) 1fr 3.2em;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.ll small{display:block;color:var(--mute);font-size:13px}.lt{position:relative;height:14px;background:var(--card);border-radius:7px}.lt i{display:block;height:100%;border-radius:7px;background:var(--teal)}.lt i.late{background:var(--claret)}.m45{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink)}.ln2{font-weight:800;text-align:right}h2{font-size:24px;margin:26px 0 4px}@media(max-width:600px){.lr{grid-template-columns:1fr 3em}.lt{grid-column:1/-1;grid-row:2}}</style>
+<p class="note">Each bar runs from the day of the trade to the day it was made public. The black line marks 45 days, the legal deadline for members of Congress. Claret bars went past it.</p>
+<h2>Average gap by person</h2>${avg.map(([n,d,c])=>row(esc(n),c+" trade"+(c>1?"s":""),d)).join("")}
+<h2>Every trade, longest gap first</h2>${r.map(t=>row(`${esc(t.ticker)} <span class="${t.type}">${t.type=="buy"?"bought":"sold"}</span>`,`${esc(t.name)} · traded ${fmt(t.traded)}, reported ${fmt(t.reported)}`,t.lag)).join("")}`;
+}
+
+const R={trades:rTrades,people:rPeople,lag:rLag};
+const skel=()=>`<div class="grid sk">${Array.from({length:6},()=>`<div class="card"><div class="ln" style="width:40%;height:24px"></div><div class="ln" style="width:70%"></div><div class="ln" style="width:55%"></div><div class="ln" style="width:85%"></div><div class="ln" style="width:35%"></div></div>`).join("")}</div>`;
+let tok=0;
+function show(skeleton){
+  const n=++tok;
+  if(skeleton){view.classList.remove("in");view.innerHTML=skel();view.setAttribute("aria-busy","true")}
+  const go=()=>{if(n!=tok)return;view.innerHTML=R[st.tab]();view.removeAttribute("aria-busy");view.classList.remove("in");void view.offsetWidth;view.classList.add("in")};
+  skeleton?setTimeout(go,380):go();
+  const qc=document.getElementById("qchip");
+  qc.innerHTML=st.q?`<span class="chip">${esc(st.q)}<button id="qx" aria-label="Clear search filter">✕</button></span>`:"";
+}
+
+// Tap pill glide
+function pills(id,key,cb){
+  const box=document.getElementById(id),g=box.querySelector(".glide"),bs=[...box.querySelectorAll("button")];
+  const place=()=>{const b=bs.find(x=>x.getAttribute("aria-selected")=="true");g.style.width=b.offsetWidth+"px";g.style.transform=`translateX(${b.offsetLeft}px)`};
+  const set=(v,quiet)=>{bs.forEach(b=>b.setAttribute("aria-selected",b.dataset.v==v));st[key]=v;place();quiet||cb(v)};
+  bs.forEach(b=>b.addEventListener("click",()=>{if(st[key]!=b.dataset.v)set(b.dataset.v)}));
+  box.addEventListener("keydown",e=>{const i=bs.findIndex(b=>b.getAttribute("aria-selected")=="true"),d=e.key=="ArrowRight"?1:e.key=="ArrowLeft"?-1:0;if(d){const nb=bs[(i+d+bs.length)%bs.length];nb.focus();nb.click()}});
+  const ro=new ResizeObserver(place);ro.observe(box);
+  return set;
+}
+const setTab=pills("tabs","tab",v=>{try{if(location.hash!="#"+v)history.replaceState(null,"","#"+v)}catch(e){}show(true)});
+const setSide=pills("side","side",()=>show(true));
+
+// Magnetic button
+const mag=document.getElementById("mag"),ms=mag.firstElementChild;
+if(matchMedia("(pointer:fine)").matches){
+  addEventListener("pointermove",e=>{const r=mag.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy),R=Math.max(r.width,r.height);
+    if(d<R*.75){mag.style.transform=`translate(${dx*.12}px,${dy*.15}px)`;ms.style.transform=`translate(${dx*.05}px,${dy*.05}px)`}else{mag.style.transform="";ms.style.transform=""}});
+}
+mag.addEventListener("click",()=>setTab("people"));
+
+// Origin-aware menu
+const menu=document.getElementById("menu"),mbtn=document.getElementById("mbtn");
+const OPTS=[["Sort by",[["sort","reported","Newest reported"],["sort","traded","Newest traded"],["sort","lag","Longest gap to report"],["sort","amount","Biggest amount"]]],["Show",[["chamber","all","Everyone"],["chamber","House","House only"],["chamber","Senate","Senate only"],["chamber","Executive","Executive branch"]]],["People",[["follow",true,"Only people I follow"]]]];
+const drawMenu=()=>{menu.innerHTML=OPTS.map(([h,os])=>`<p>${h}</p>`+os.map(([k,v,l])=>`<button role="menuitemcheckbox" aria-checked="${st[k]===v}" data-k="${k}" data-v="${v}">${l}</button>`).join("")).join("")};
+function openMenu(){
+  drawMenu();
+  const r=mbtn.getBoundingClientRect(),w=menu.offsetWidth,h=menu.offsetHeight;
+  const below=innerHeight-r.bottom>h+12||r.top<h+12;
+  const left=Math.min(Math.max(8,r.right-w),innerWidth-w-8),top=below?r.bottom+8:r.top-h-8;
+  menu.style.left=left+"px";menu.style.top=top+"px";
+  menu.style.transformOrigin=`${r.left+r.width/2-left}px ${below?-8:h+8}px`;
+  menu.classList.add("open");mbtn.setAttribute("aria-expanded","true");
+  menu.querySelector("button")?.focus();
+}
+function closeMenu(f){menu.classList.remove("open");mbtn.setAttribute("aria-expanded","false");f&&mbtn.focus()}
+mbtn.addEventListener("click",e=>{e.stopPropagation();menu.classList.contains("open")?closeMenu():openMenu()});
+menu.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;e.stopPropagation();const k=b.dataset.k;
+  st[k]=k=="follow"?!st.follow:b.dataset.v;
+  if(k=="follow"&&st.follow&&!follows.size){st.follow=false}
+  drawMenu();menu.querySelector(`[data-k="${k}"]`)?.focus();show(true)});
+menu.addEventListener("keydown",e=>{const bs=[...menu.querySelectorAll("button")],i=bs.indexOf(document.activeElement);
+  if(e.key=="ArrowDown"){e.preventDefault();bs[(i+1)%bs.length].focus()}if(e.key=="ArrowUp"){e.preventDefault();bs[(i-1+bs.length)%bs.length].focus()}});
+addEventListener("click",e=>{if(!menu.contains(e.target))closeMenu()});
+addEventListener("keydown",e=>{if(e.key=="Escape"){if(menu.classList.contains("open"))closeMenu(true);else collapse(true)}});
+addEventListener("resize",()=>closeMenu());
+
+// Search expand
+const srch=document.getElementById("srch"),sbtn=document.getElementById("sbtn"),q=document.getElementById("q"),res=document.getElementById("res");
+const latest=()=>TR.reduce((a,b)=>b.reported>a?b.reported:a,"");
+function expand(){srch.classList.add("open");sbtn.setAttribute("aria-expanded","true");setTimeout(()=>q.focus(),60)}
+function collapse(f){if(q.value)return;srch.classList.remove("open");sbtn.setAttribute("aria-expanded","false");res.classList.remove("show");f&&sbtn.focus()}
+sbtn.addEventListener("click",()=>srch.classList.contains("open")?(q.value?pick(q.value.trim().toUpperCase()):collapse()):expand());
+q.addEventListener("blur",()=>setTimeout(()=>{if(!srch.contains(document.activeElement)&&!res.contains(document.activeElement)){res.classList.remove("show");collapse()}},150));
+function suggest(){
+  const s=q.value.trim().toLowerCase();
+  if(!s){res.classList.remove("show");return}
+  const cut=new Date(pd(latest())-90*DAY).toISOString().slice(0,10);
+  const g={};TR.forEach(t=>{if(t.ticker.toLowerCase().startsWith(s)||t.company.toLowerCase().includes(s))(g[t.ticker]=g[t.ticker]||[]).push(t)});
+  const keys=Object.keys(g).sort((a,b)=>g[b].length-g[a].length).slice(0,8);
+  res.innerHTML=keys.length?keys.map(k=>{const ts=g[k],rec=ts.filter(t=>t.reported>=cut),ppl=[...new Set(rec.map(t=>t.name.split(" ").slice(-1)[0]))];
+    const b=rec.filter(t=>t.type=="buy").length,se=rec.filter(t=>t.type=="sell").length;
+    return `<button class="hit" role="option" data-k="${esc(k)}"><b>${esc(k)}</b> · ${esc(ts[0].company)}<small>${rec.length?`Last 90 days: ${b} buy${b==1?"":"s"}, ${se} sell${se==1?"":"s"} by ${esc(ppl.join(", "))}`:`No trades in the last 90 days · ${ts.length} older`}</small></button>`}).join(""):`<div class="empty">No politician in this snapshot traded “${esc(q.value)}”.</div>`;
+  res.classList.add("show");
+}
+function pick(k){st.q=k;q.value=k;res.classList.remove("show");if(st.tab=="people")setTab("trades");else show(true)}
+q.addEventListener("input",suggest);
+q.addEventListener("keydown",e=>{if(e.key=="Enter"){e.preventDefault();const f=res.querySelector(".hit");f?pick(f.dataset.k):q.value&&pick(q.value.trim())}if(e.key=="ArrowDown"){e.preventDefault();res.querySelector(".hit")?.focus()}});
+res.addEventListener("click",e=>{const b=e.target.closest(".hit");b&&pick(b.dataset.k)});
+
+// Delegated clicks in the view and the filter chip
+document.addEventListener("click",e=>{
+  const f=e.target.closest(".fol"),s=e.target.closest(".see"),x=e.target.closest("#qx");
+  if(f){const n=f.dataset.n;follows.has(n)?follows.delete(n):follows.add(n);saveF();show(false);document.querySelector(`.fol[data-n="${CSS.escape(n)}"]`)?.focus()}
+  if(s){st.q=s.dataset.n;q.value="";setTab("trades")}
+  if(x){st.q="";q.value="";collapse();show(true)}
+});
+
+// Hash routing
+const route=()=>{const h=location.hash.slice(1);if(R[h]&&h!=st.tab)setTab(h,true),show(true)};
+addEventListener("hashchange",route);
+
+// Markdown export gets every trade
+addEventListener("claude:export",e=>e.detail.setRows("#view",filtered().map(t=>({Ticker:t.ticker,Company:t.company,Person:t.name,Party:t.party,Chamber:t.chamber,Type:t.type,Amount:t.amount,Traded:t.traded,Reported:t.reported,"Days to report":t.lag,Source:t.source}))));
+
+// Start: snapshot first, then live trades.json from the watcher if it sits beside the page
+drawFigs();
+const h0=location.hash.slice(1);
+if(R[h0])setTab(h0,true);
+show(false);
+fetch("trades.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{
+  const list=Array.isArray(d)?d:d?.trades,ok=s=>/^\d{4}-\d{2}-\d{2}$/.test(s);
+  if(!Array.isArray(list)||!list.length)return;
+  const live=list.filter(t=>t&&t.ticker&&ok(t.traded)&&ok(t.reported)).map(t=>({name:String(t.name),party:String(t.party||""),state:String(t.state||""),chamber:"House",ticker:String(t.ticker),company:String(t.company||""),type:["buy","sell","exchange"].includes(t.type)?t.type:"exchange",amount:String(t.amount),traded:t.traded,reported:t.reported,owner:t.owner=="Self"?"":String(t.owner||""),source:"House Clerk filing"}));
+  if(!live.length)return;
+  // Live House filings replace the House snapshot; Senate and White House snapshot trades stay.
+  TR=live.concat(RAW.map(toTrade).filter(t=>t.chamber!="House"));
+  prep();drawFigs();show(false);
+  const u=document.getElementById("upd");
+  if(u&&d.updated)u.textContent="Live House filings, last checked "+new Date(d.updated).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})+".";
+}).catch(()=>{});
+}
+</script>
+</body>
+</html>
