@@ -4,88 +4,91 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Politician trade watch</title>
-<meta name="claude:search" content="A tracker of stock trades disclosed by US politicians, showing each trade with the date it was made, the date it was reported and the gap between them. Visitors search a ticker to see who traded it recently, browse key figures, follow people and sort by reporting lag. Newspaper-style pink page with teal buys and claret sells, like a congressional stock-trading tracker.">
+<meta name="claude:search" content="A tracker of stock trades disclosed by US politicians, showing each trade with the date it was made, the date it was reported and the gap between them. Visitors search a ticker to see who traded it recently, browse key figures, follow people and sort by reporting lag. Dark page in deep jewel tones with a sapphire header, emerald buys and ruby sells, like a congressional stock-trading tracker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--ink:light-dark(#1a1817,#f6ebe6);--card:light-dark(#fff4f0,#271d19);--line:light-dark(#efc4b8,#3d2e27);--mute:light-dark(#6a5852,#bba79f);--teal:light-dark(#0d7680,#56bcc5);--claret:light-dark(#990f3d,#ff7a9e);--sk:light-dark(#f5cdc2,#352821)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#1a1a1a;--ink:#f0f0f0;--card:#242424;--line:#383838;--mute:#bdbdbd;--sap:#004d61;--ruby:#822659;--emer:#3e5641;--sap-t:#8acfe0;--ruby-t:#f3a9cb;--emer-t:#a9d1af;--sk:#2f2f2f}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:72px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
 .band{padding-inline:max(5vw,16px);max-width:1240px;margin:0 auto}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
-button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
-.buy{color:var(--teal)}.sell{color:var(--claret)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--sap-t);outline-offset:2px}
+.buy{color:var(--emer-t)}.sell{color:var(--ruby-t)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-header{padding-top:28px;padding-bottom:8px;display:flex;flex-wrap:wrap;gap:16px 24px;align-items:flex-end;justify-content:space-between}
-h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:800;margin:0 0 6px;letter-spacing:-.02em}
-.lede{margin:0;max-width:62ch;color:var(--mute)}
-.tools{display:flex;gap:10px;align-items:center;position:relative}
-#srch{display:flex;align-items:center;height:48px;width:48px;border-radius:24px;background:var(--card);border:1.5px solid var(--line);overflow:hidden;transition:width .45s cubic-bezier(.2,.9,.25,1.15)}
-#srch.open{width:min(360px,calc(100vw - 32px))}
-#sbtn{flex:none;width:45px;height:45px;display:grid;place-items:center}
-#q{flex:1;border:0;background:none;font:inherit;font-size:16px;color:var(--ink);padding:0 14px 0 0;opacity:0;transition:opacity .2s .15s}
+.hero{background:var(--sap)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:20px;align-items:start;padding-top:36px;padding-bottom:36px}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.01em}
+.lede{margin:0;max-width:60ch;font-size:18px}
+.tools{position:relative;height:52px}
+#srch{position:absolute;top:0;right:0;z-index:25;display:flex;align-items:center;height:52px;width:52px;border-radius:26px;background:var(--bg);overflow:hidden;box-shadow:0 0 0 1.5px #ffffff33;transition:width .4s cubic-bezier(.2,.9,.25,1)}
+#srch.open{width:min(420px,calc(100vw - 2*max(5vw,16px)))}
+#sbtn{flex:none;width:52px;height:52px;display:grid;place-items:center}
+#q{flex:1;border:0;background:none;font:inherit;font-size:17px;color:var(--ink);padding:0 16px 0 0;opacity:0;transition:opacity .2s .12s}
+#q::placeholder{color:var(--mute)}
 #srch.open #q{opacity:1}
 #q:focus{outline:none}
-#res{position:absolute;top:56px;right:0;width:min(420px,calc(100vw - 32px));background:var(--card);border:1.5px solid var(--line);border-radius:16px;box-shadow:0 18px 40px -18px #0006;padding:8px;z-index:20;display:none;max-height:60vh;overflow:auto}
+#res{position:absolute;top:62px;right:0;z-index:25;width:min(440px,calc(100vw - 2*max(5vw,16px)));background:var(--card);border:1.5px solid var(--line);border-radius:16px;box-shadow:0 20px 44px -18px #000;padding:8px;display:none;max-height:60vh;overflow:auto}
 #res.show{display:block}
-.hit{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px}
+.hit{display:block;width:100%;text-align:left;padding:12px;border-radius:10px}
 .hit:hover,.hit:focus-visible{background:var(--bg)}
-.hit b{font-size:17px}.hit small{display:block;color:var(--mute);font-size:14px}
+.hit b{font-size:18px}.hit small{display:block;color:var(--mute);font-size:15px;margin-top:2px}
 .empty{padding:12px;color:var(--mute)}
-#mag{height:48px;padding:0 22px;border-radius:24px;background:var(--ink);color:var(--bg);font-weight:700;transition:transform .25s cubic-bezier(.2,.9,.3,1.3);will-change:transform;white-space:nowrap}
-#mag span{display:inline-block;transition:transform .25s cubic-bezier(.2,.9,.3,1.3)}
 </style>
-<header class="band">
-  <div>
-    <h1>Politician trade watch</h1>
-    <p class="lede">Stock trades US politicians have disclosed: what they bought or sold, the day they traded, the day they told the public, and how long that took.</p>
-  </div>
-  <div class="tools">
-    <div id="srch" role="search">
-      <button id="sbtn" aria-label="Search stocks" aria-expanded="false" aria-controls="q">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg>
-      </button>
-      <input id="q" type="search" placeholder="Ticker or company, e.g. NVDA" autocomplete="off" aria-label="Search a stock">
+<header class="hero">
+  <div class="band head">
+    <div>
+      <h1>Politician trade watch</h1>
+      <p class="lede">Stock trades US politicians have disclosed: what they bought or sold, the day they traded, the day they told the public, and how long that took.</p>
     </div>
-    <div id="res" role="listbox" aria-label="Stock search results"></div>
-    <button id="mag"><span>My watchlist</span></button>
+    <div class="tools">
+      <div id="srch" role="search">
+        <button id="sbtn" aria-label="Search stocks" aria-expanded="false" aria-controls="q">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg>
+        </button>
+        <input id="q" type="search" placeholder="Ticker or company, e.g. NVDA" autocomplete="off" aria-label="Search a stock">
+      </div>
+      <div id="res" role="listbox" aria-label="Stock search results"></div>
+    </div>
   </div>
 </header>
 
 <style>
-.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding-top:18px;padding-bottom:18px}
-.fig{border-top:3px solid var(--ink);padding-top:8px}
-.fig b{display:block;font-size:clamp(26px,3.6vw,40px);font-weight:800;line-height:1.05}
-.fig span{font-size:14px;color:var(--mute)}
-.fig.hot{border-color:var(--claret)}.fig.hot b{color:var(--claret)}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;padding-top:28px;padding-bottom:24px}
+.fig{border-top:2px solid var(--line);padding-top:12px}
+.fig b{display:block;font-size:clamp(28px,3.6vw,40px);font-weight:700;line-height:1.1}
+.fig span{font-size:15px;color:var(--mute)}
+.fig.hot{border-color:var(--ruby)}.fig.hot b{color:var(--ruby-t)}
 @media(max-width:640px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <section class="band figs" id="figs" aria-label="Key figures"></section>
 
 <style>
-.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-top:6px;padding-bottom:14px;background:var(--bg)}@media(min-width:900px){.bar{position:sticky;top:0;z-index:10}}
+.barwrap{background:var(--bg);border-bottom:1px solid var(--line)}
+@media(min-width:900px){.barwrap{position:sticky;top:0;z-index:10}}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-top:10px;padding-bottom:14px}
 .pills{position:relative;display:inline-flex;background:var(--card);border:1.5px solid var(--line);border-radius:26px;padding:4px}
-.pills button{position:relative;z-index:1;height:40px;padding:0 16px;border-radius:20px;font-weight:600;font-size:15px;transition:color .3s}
-.pills button[aria-selected=true]{color:var(--bg)}
-.glide{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:20px;background:var(--ink);transition:transform .42s cubic-bezier(.3,1.3,.4,1),width .42s cubic-bezier(.3,1.3,.4,1)}
+.pills button{position:relative;z-index:1;height:42px;padding:0 18px;border-radius:21px;font-weight:600;font-size:16px;color:var(--mute);transition:color .3s}
+.pills button[aria-selected=true]{color:var(--ink)}
+.glide{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:21px;background:var(--sap);transition:transform .42s cubic-bezier(.3,1.25,.4,1),width .42s cubic-bezier(.3,1.25,.4,1)}
 .right{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-#mbtn{height:48px;padding:0 16px;border-radius:24px;border:1.5px solid var(--line);background:var(--card);font-weight:600;display:flex;gap:8px;align-items:center}
-#menu{position:fixed;z-index:30;width:250px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:6px;box-shadow:0 22px 50px -20px #0007;opacity:0;transform:scale(.6);pointer-events:none;transition:opacity .18s,transform .3s cubic-bezier(.2,1.2,.35,1)}
+#mbtn{height:52px;padding:0 18px;border-radius:26px;border:1.5px solid var(--line);background:var(--card);font-weight:600;display:flex;gap:8px;align-items:center}
+#menu{position:fixed;z-index:30;width:260px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:6px;box-shadow:0 22px 50px -20px #000;opacity:0;transform:scale(.6);pointer-events:none;transition:opacity .18s,transform .3s cubic-bezier(.2,1.2,.35,1)}
 #menu.open{opacity:1;transform:none;pointer-events:auto}
-#menu p{margin:6px 10px 2px;font-size:13px;color:var(--mute)}
-#menu button{display:flex;justify-content:space-between;width:100%;padding:10px;border-radius:10px;text-align:left;font-size:15px}
+#menu p{margin:8px 10px 2px;font-size:14px;color:var(--mute)}
+#menu button{display:flex;justify-content:space-between;width:100%;padding:11px 10px;border-radius:10px;text-align:left;font-size:16px}
 #menu button:hover,#menu button:focus-visible{background:var(--bg)}
-#menu button[aria-checked=true]::after{content:"✓";font-weight:800;color:var(--teal)}
-.chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 6px 0 12px;border-radius:16px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:600}
-.chip button{width:24px;height:24px;border-radius:12px;color:var(--bg)}
+#menu button[aria-checked=true]::after{content:"✓";font-weight:700;color:var(--sap-t)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 6px 0 14px;border-radius:18px;background:var(--sap);font-size:15px;font-weight:600}
+.chip button{width:28px;height:28px;border-radius:14px}
 </style>
+<div class="barwrap">
 <nav class="band bar" aria-label="Views">
   <div class="pills" id="tabs" role="tablist">
     <span class="glide"></span>
@@ -107,49 +110,53 @@ h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:800;margin:0 0 6p
     </button>
   </div>
 </nav>
+</div>
 <div id="menu" role="menu" aria-label="Sort and filter"></div>
 
 <style>
-#view{min-height:60vh;padding-bottom:40px}
+#view{min-height:60vh;padding-top:24px;padding-bottom:48px}
 #view.in{animation:in .35s ease-out}
 @keyframes in{from{opacity:0;transform:translateY(6px)}}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px}
-.card{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
-.top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
-.tk{font-size:26px;font-weight:800;line-height:1}
-.tag{font-size:13px;font-weight:700;padding:3px 10px;border-radius:12px;color:var(--bg);white-space:nowrap}
-.tag.buy{background:var(--teal)}.tag.sell{background:var(--claret)}.tag.exchange{background:var(--mute)}
-.co{color:var(--mute);font-size:14px;margin-top:-6px}
-.who{font-weight:700}.who small{font-weight:400;color:var(--mute);font-size:14px}
-.amt{font-size:15px}
-.tl{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.tk{font-size:24px;font-weight:700;line-height:1}
+.tag{font-size:14px;font-weight:600;padding:4px 12px;border-radius:14px;color:var(--ink);white-space:nowrap}
+.tag.buy{background:var(--emer)}.tag.sell{background:var(--ruby)}.tag.exchange{background:var(--line)}
+.co{color:var(--mute);font-size:15px;margin-top:-8px}
+.who{font-weight:600;font-size:17px}.who small{font-weight:400;color:var(--mute);font-size:15px}
+.amt{font-size:16px;font-weight:600}
+.tl{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:15px;padding-top:4px;border-top:1px solid var(--line)}
 .tl i{height:2px;background:var(--line);position:relative}
-.tl i::before,.tl i::after{content:"";position:absolute;top:-4px;width:10px;height:10px;border-radius:5px;background:var(--ink)}
+.tl i::before,.tl i::after{content:"";position:absolute;top:-4px;width:10px;height:10px;border-radius:5px;background:var(--sap-t)}
 .tl i::after{right:0}.tl i::before{left:0}
 .tl span small{display:block;color:var(--mute);font-size:13px}
 .tl span:last-child{text-align:right}
-.lag{align-self:flex-start;font-size:14px;font-weight:700;padding:3px 10px;border-radius:12px;background:var(--bg)}
-.lag.late{background:var(--claret);color:var(--bg)}
+.lag{align-self:flex-start;font-size:15px;font-weight:600;padding:4px 12px;border-radius:14px;background:var(--bg)}
+.lag.late{background:var(--ruby)}
 .src{font-size:13px;color:var(--mute)}
-.sk .card{min-height:190px}
+.sk .card{min-height:220px}
 .sk .ln{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--sk) 30%,var(--card) 50%,var(--sk) 70%);background-size:300% 100%;animation:sh 1.1s linear infinite}
 @keyframes sh{from{background-position:100% 0}to{background-position:0 0}}
-.note{font-size:14px;color:var(--mute);margin:0 0 14px}
+.note{font-size:16px;color:var(--mute);margin:0 0 18px;max-width:75ch}
 </style>
 <main class="band" id="view" aria-live="polite"></main>
 
 <style>
-footer{border-top:3px solid var(--ink);padding-top:18px;padding-bottom:40px;font-size:14px;color:var(--mute)}
-footer h2{font-size:17px;color:var(--ink);margin:0 0 6px}
+.foot{background:var(--emer)}
+footer{padding-top:28px;padding-bottom:44px;font-size:15px}
+footer h2{font-size:19px;margin:0 0 8px}
 footer p{margin:0 0 10px;max-width:80ch}
-footer a{color:var(--teal)}
+footer a{color:var(--ink)}
 </style>
+<div class="foot">
 <footer class="band">
   <h2>Where this comes from</h2>
-  <p id="upd" style="color:var(--ink);font-weight:600"></p>
-  <p>Snapshot of real disclosures collected on 17 December 2026 from public trackers (Quiver Quantitative, TrendSpider, HoldingsIntel, Dave Manuel) and CBS News reporting on the President's financial disclosure. Run the companion watcher script and put its trades.json next to this page to see live House filings.</p>
+  <p id="upd" style="font-weight:600"></p>
+  <p>House trades come straight from the House Clerk's filings, checked every few hours. Senate and White House trades are a snapshot collected on 17 December 2026 from public trackers (Quiver Quantitative, TrendSpider, HoldingsIntel, Dave Manuel) and CBS News reporting on the President's financial disclosure.</p>
   <p>Members of Congress must report a trade within 45 days, so every trade here was public weeks after it happened. Amounts are the ranges filers report, not exact figures. Trades by spouses and children count too. Executive-branch filers like the President report on a different form. Bonds and private funds without a stock ticker are left out, and scanned paper filings can't be read automatically.</p>
 </footer>
+</div>
 
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 
@@ -285,11 +292,11 @@ function rPeople(){
   return `<p class="note">Key figures whose trading could matter, from the White House to the busiest traders in Congress. Follow anyone to filter the feed to them.</p><div class="grid">${PEOPLE.map(([n,p,role,ch,why])=>{
     const mine=TR.filter(t=>t.name==n),on=follows.has(n);
     const last=mine.length?mine.reduce((a,b)=>b.reported>a.reported?b:a):null;
-    return `<article class="card"><div class="top"><span class="who" style="font-size:19px">${esc(n)}</span><span class="tag ${p=="D"?"buy":"sell"}" style="background:var(--ink)">${p}</span></div>
+    return `<article class="card"><div class="top"><span class="who" style="font-size:19px">${esc(n)}</span><span class="tag" style="background:var(--line)">${p}</span></div>
 <div class="co" style="margin-top:-8px">${esc(role)} · files ${ch=="Executive"?"OGE forms":ch=="House"?"House PTRs":"Senate eFD"}</div>
 <div>${esc(why)}</div>
 <div class="src">${mine.length?`${mine.length} trade${mine.length>1?"s":""} in this snapshot · latest ${esc(last.ticker)}, reported ${fmt(last.reported)}`:"No trades in this snapshot"}</div>
-<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="fol" data-n="${esc(n)}" aria-pressed="${on}" style="height:44px;padding:0 16px;border-radius:22px;font-weight:700;${on?"background:var(--ink);color:var(--bg)":"border:1.5px solid var(--ink)"}">${on?"Following":"Follow"}</button>${mine.length?`<button class="see" data-n="${esc(n)}" style="height:44px;padding:0 12px;font-weight:600;text-decoration:underline">See trades</button>`:""}</div></article>`}).join("")}</div>`;
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="fol" data-n="${esc(n)}" aria-pressed="${on}" style="height:44px;padding:0 16px;border-radius:22px;font-weight:700;${on?"background:var(--sap)":"border:1.5px solid var(--line)"}">${on?"Following":"Follow"}</button>${mine.length?`<button class="see" data-n="${esc(n)}" style="height:44px;padding:0 12px;font-weight:600;text-decoration:underline">See trades</button>`:""}</div></article>`}).join("")}</div>`;
 }
 
 function rLag(){
@@ -297,8 +304,8 @@ function rLag(){
   const byP={};r.forEach(t=>(byP[t.name]=byP[t.name]||[]).push(t.lag));
   const avg=Object.entries(byP).map(([n,l])=>[n,Math.round(l.reduce((a,b)=>a+b,0)/l.length),l.length]).sort((a,b)=>b[1]-a[1]);
   const row=(label,sub,d)=>`<div class="lr"><div class="ll"><b>${label}</b><small>${sub}</small></div><div class="lt"><i style="width:${Math.max(0,d)/max*100}%" class="${d>45?"late":""}"></i><span class="m45" style="left:${45/max*100}%"></span></div><div class="ln2">${d}d</div></div>`;
-  return `<style>.lr{display:grid;grid-template-columns:minmax(0,15em) 1fr 3.2em;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.ll small{display:block;color:var(--mute);font-size:13px}.lt{position:relative;height:14px;background:var(--card);border-radius:7px}.lt i{display:block;height:100%;border-radius:7px;background:var(--teal)}.lt i.late{background:var(--claret)}.m45{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink)}.ln2{font-weight:800;text-align:right}h2{font-size:24px;margin:26px 0 4px}@media(max-width:600px){.lr{grid-template-columns:1fr 3em}.lt{grid-column:1/-1;grid-row:2}}</style>
-<p class="note">Each bar runs from the day of the trade to the day it was made public. The black line marks 45 days, the legal deadline for members of Congress. Claret bars went past it.</p>
+  return `<style>.lr{display:grid;grid-template-columns:minmax(0,15em) 1fr 3.2em;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.ll small{display:block;color:var(--mute);font-size:14px}.lt{position:relative;height:14px;background:var(--card);border:1px solid var(--line);border-radius:7px}.lt i{display:block;height:100%;border-radius:7px;background:var(--sap-t)}.lt i.late{background:var(--ruby-t)}.m45{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink)}.ln2{font-weight:800;text-align:right}h2{font-size:24px;margin:26px 0 4px}@media(max-width:600px){.lr{grid-template-columns:1fr 3em}.lt{grid-column:1/-1;grid-row:2}}</style>
+<p class="note">Each bar runs from the day of the trade to the day it was made public. The white line marks 45 days, the legal deadline for members of Congress. Pink bars went past it.</p>
 <h2>Average gap by person</h2>${avg.map(([n,d,c])=>row(esc(n),c+" trade"+(c>1?"s":""),d)).join("")}
 <h2>Every trade, longest gap first</h2>${r.slice(0,st.limit).map(t=>row(`${esc(t.ticker)} <span class="${t.type}">${t.type=="buy"?"bought":"sold"}</span>`,`${esc(t.name)} · traded ${fmt(t.traded)}, reported ${fmt(t.reported)}`,t.lag)).join("")}${more(r.length)}`;
 }
@@ -328,14 +335,6 @@ function pills(id,key,cb){
 }
 const setTab=pills("tabs","tab",v=>{try{if(location.hash!="#"+v)history.replaceState(null,"","#"+v)}catch(e){}show(true)});
 const setSide=pills("side","side",()=>show(true));
-
-// Magnetic button
-const mag=document.getElementById("mag"),ms=mag.firstElementChild;
-if(matchMedia("(pointer:fine)").matches){
-  addEventListener("pointermove",e=>{const r=mag.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy),R=Math.max(r.width,r.height);
-    if(d<R*.75){mag.style.transform=`translate(${dx*.12}px,${dy*.15}px)`;ms.style.transform=`translate(${dx*.05}px,${dy*.05}px)`}else{mag.style.transform="";ms.style.transform=""}});
-}
-mag.addEventListener("click",()=>setTab("people"));
 
 // Origin-aware menu
 const menu=document.getElementById("menu"),mbtn=document.getElementById("mbtn");
