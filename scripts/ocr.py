@@ -132,10 +132,10 @@ def read_page(gray):
     ys = grid_lines(binary, 1)
     # Try strict column lines first, then loose ones; keep the first that makes a sensible table.
     for long in (True, False):
-        trades = read_table(gray, binary, grid_lines(binary, 0, long), ys)
-        if trades is not None:
-            return trades
-    return []
+        found = read_table(gray, binary, grid_lines(binary, 0, long), ys)
+        if found is not None:
+            return found
+    return None, []
 
 
 def read_table(gray, binary, xs, ys):
@@ -185,7 +185,7 @@ def read_table(gray, binary, xs, ys):
             owner = next((v for k, v in OWNERS.items() if k in text), "")
         trades.append({"company": name, "type": kinds[kind], "owner": owner,
                        "amount": BRACKETS[bracket], "traded": traded})
-    return trades
+    return (len(layout), len(amounts)), trades
 
 
 def upright(gray):
@@ -203,8 +203,19 @@ def read_one(gray):
 
 
 def parse_scanned(pdf_bytes):
-    """All trades in a scanned PDF; pages are read in parallel."""
+    """All trades in a scanned PDF; pages are read in parallel.
+
+    A filer uses the same form on every page. If a page seems to have a different
+    number of columns from most pages, a faint grid line was missed and its X marks
+    would land in the wrong columns, so that page is dropped instead of guessed.
+    """
+    from collections import Counter
     from multiprocessing import Pool
     images = list(pages(pdf_bytes))
     with Pool() as pool:
-        return [t for page in pool.map(read_one, images) for t in page]
+        results = [r for r in pool.map(read_one, images) if r[0] is not None]
+    if not results:
+        return []
+    usual = Counter(shape for shape, rows in results if rows).most_common(1)
+    usual = usual[0][0] if usual else None
+    return [t for shape, rows in results if shape == usual for t in rows]

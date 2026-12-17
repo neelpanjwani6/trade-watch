@@ -39,6 +39,7 @@ WATCHLIST = {"pelosi", "jeffries", "johnson", "mccaul", "khanna", "cisneros",
 DISCORD_WEBHOOK = os.environ.get("DISCORD_WEBHOOK", "")
 
 CHECK_EVERY_HOURS = 3   # only used when running forever
+OCR_PER_RUN = 3         # scanned paper filings are slow (minutes each); the rest wait for the next run
 HISTORY_DAYS = 365      # first run loads a year; older trades are dropped
 
 TRADES_FILE = "site/trades.json"   # Netlify serves this to the website
@@ -56,6 +57,12 @@ def save_json(path, data, pretty=False):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w") as f:
         json.dump(data, f, indent=1 if pretty else None, separators=None if pretty else (",", ":"))
+
+
+def is_paper(filing):
+    """House paper filings have 7-digit ids starting with 8 or 9 (electronic ones start with 2)."""
+    number = filing["id"].split("-", 1)[1]
+    return filing["id"].startswith("house-") and len(number) == 7 and number[0] in "89"
 
 
 def alert(trade):
@@ -101,8 +108,12 @@ def check_once():
             print(f"{label}: skipped this run ({error})")
             continue
         new = [f for f in filings if f["id"] not in seen_ids and f["reported"] >= since]
-        found = 0
+        found, scanned = 0, 0
         for filing in new:
+            if is_paper(filing):
+                if scanned >= OCR_PER_RUN:
+                    continue   # not marked as seen: read on a later run
+                scanned += 1
             try:
                 rows = read(filing, parties)
             except Exception as error:
