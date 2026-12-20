@@ -6,10 +6,11 @@ Plain-English version of what it does, every run:
    - House of Representatives (house.py): trade reports as PDFs
    - Senate (senate.py): trade reports as web pages
    - Billionaires (billionaires.py): SEC Form 4 insider filings
+   Plus Trump's Truth Social posts that mention companies (posts.py).
 2. Reads every trade out of each new filing: who, ticker, buy/sell, amount,
    date traded, date reported, and the gap between the two.
 3. Labels members of Congress with their party (parties.py).
-4. Saves everything to site/trades.json, which the website reads,
+4. Saves everything to site/trades.json and site/posts.json, which the website reads,
    and alerts you about anyone on your watchlist.
 
 Run once and exit (what GitHub Actions does):   python scripts/trade_watcher.py --once
@@ -26,6 +27,7 @@ import requests
 
 import billionaires
 import house
+import posts
 from parties import Parties
 from senate import Senate
 
@@ -40,6 +42,7 @@ DISCORD_WEBHOOK = os.environ.get("DISCORD_WEBHOOK", "")
 
 CHECK_EVERY_HOURS = 3   # only used when running forever
 OCR_PER_RUN = 3         # scanned paper filings are slow (minutes each); the rest wait for the next run
+TIME_BUDGET_MINUTES = 30   # stop reading new filings after this, so every run gets to save its data
 HISTORY_DAYS = 365      # first run loads a year; older trades are dropped
 
 TRADES_FILE = "site/trades.json"   # Netlify serves this to the website
@@ -83,6 +86,7 @@ def check_once():
     trades = stored.get("trades", []) if isinstance(stored, dict) else []
     trades = [t for t in trades if "group" in t]   # drop rows from older versions
     first_run = not seen_ids
+    started = time.time()
 
     today = datetime.date.today()
     since = (today - datetime.timedelta(days=HISTORY_DAYS)).isoformat()
@@ -110,10 +114,15 @@ def check_once():
         new = [f for f in filings if f["id"] not in seen_ids and f["reported"] >= since]
         found, scanned = 0, 0
         for filing in new:
+            if time.time() - started > TIME_BUDGET_MINUTES * 60:
+                print(f"{label}: out of time this run; the rest are read next time")
+                break
             if is_paper(filing):
                 if scanned >= OCR_PER_RUN:
                     continue   # not marked as seen: read on a later run
                 scanned += 1
+            if is_paper(filing):
+                print(f"OCR: reading {filing.get('pdf')}")
             try:
                 rows = read(filing, parties)
             except Exception as error:
@@ -136,6 +145,12 @@ def check_once():
     save_json(TRADES_FILE, {"updated": now, "trades": trades})
     save_json(SEEN_FILE, {"ids": sorted(seen_ids)}, pretty=True)
     print(f"Saved {len(trades)} trades at {now}.")
+
+    # Trump's Truth Social posts that mention companies or the market.
+    try:
+        posts.update(since)
+    except Exception as error:
+        print(f"Posts: skipped this run ({error})")
 
 
 def main():

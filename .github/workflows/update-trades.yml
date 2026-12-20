@@ -32,13 +32,14 @@ jobs:
       - run: pip install -r requirements.txt
 
       - name: Check for new filings
-        run: python scripts/trade_watcher.py --once
+        run: python -u scripts/trade_watcher.py --once
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          OMP_THREAD_LIMIT: "1"
 
       - name: Commit new data (only if something changed)
         run: |
           git config user.name "trade-watch-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/trades.json data/seen.json
+          git add site/trades.json site/posts.json data/seen.json
           git diff --staged --quiet || (git commit -m "Update trades" && git push)

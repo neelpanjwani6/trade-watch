@@ -95,6 +95,7 @@ h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:700;margin:0 0 10
     <button role="tab" data-v="trades" aria-selected="true">Trades</button>
     <button role="tab" data-v="people" aria-selected="false">People</button>
     <button role="tab" data-v="lag" aria-selected="false">Report lag</button>
+    <button role="tab" data-v="posts" aria-selected="false">Posts</button>
   </div>
   <div class="right">
     <span id="qchip"></span>
@@ -139,6 +140,13 @@ h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:700;margin:0 0 10
 .sk .ln{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--sk) 30%,var(--card) 50%,var(--sk) 70%);background-size:300% 100%;animation:sh 1.1s linear infinite}
 @keyframes sh{from{background-position:100% 0}to{background-position:0 0}}
 .note{font-size:16px;color:var(--mute);margin:0 0 18px;max-width:75ch}
+.hint{font-size:14px;color:var(--sap-t);text-decoration:none;border-left:3px solid var(--sap);padding-left:10px}
+.hint:hover{text-decoration:underline}
+.post p{margin:0;font-size:16px;white-space:pre-line}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.tkc{height:32px;padding:0 12px;border-radius:16px;background:var(--sap);font-size:14px;font-weight:600}
+.mkt{height:32px;padding:0 12px;border-radius:16px;background:var(--line);font-size:14px;display:inline-flex;align-items:center}
+.post a{color:var(--sap-t)}
 </style>
 <main class="band" id="view" aria-live="polite"></main>
 
@@ -153,7 +161,7 @@ footer a{color:var(--ink)}
 <footer class="band">
   <h2>Where this comes from</h2>
   <p id="upd" style="font-weight:600"></p>
-  <p>Checked every few hours from three official sources: House trade reports from the House Clerk, Senate trade reports from the Senate's eFD site, and billionaires' insider trades (SEC Form 4) from EDGAR. Party labels come from the public congress-legislators dataset. The President's trade is from CBS News reporting on his financial disclosure.</p>
+  <p>Checked every few hours from three official sources: House trade reports from the House Clerk, Senate trade reports from the Senate's eFD site, and billionaires' insider trades (SEC Form 4) from EDGAR. Party labels come from the public congress-legislators dataset. Trump's posts come from CNN's Truth Social archive and the live feed at trumpstruth.org; only posts that name a company or talk about the stock market are shown, and a post mentioning a stock doesn't mean it caused anyone's trade. The President's trade is from CBS News reporting on his financial disclosure.</p>
   <p>Members of Congress must report a trade within 45 days, so every trade here was public weeks after it happened. Amounts are the ranges filers report, not exact figures. Trades by spouses and children count too. Executive-branch filers like the President report on a different form. Billionaires' insider filings cover only their own companies' stock and are due within two business days; only open-market buys and sales are shown, not grants, option exercises or gifts. Bonds and private funds without a stock ticker are left out. Some members file scanned paper forms; those are read with OCR (text recognition), company names are matched to tickers using the SEC's official list, and any row that can't be read clearly is skipped rather than guessed, so a few of their trades may be missing.</p>
 </footer>
 </div>
@@ -298,7 +306,7 @@ function card(t){
 <div class="amt">${esc(t.amount)}</div>
 <div class="tl"><span><small>Traded</small>${fmt(t.traded)}</span><i></i><span><small>Reported</small>${fmt(t.reported)}</span></div>
 <span class="lag${t.lag>45?" late":""}">${t.lag<0?"Filing lists a trade date after the report date":t.lag==0?"Reported same day":t.lag+(t.lag==1?" day":" days")+" to report"}${t.lag>45?" · over 45":""}</span>
-<span class="src">Source: ${esc(t.source)}</span></article>`;
+${hint(t)}<span class="src">Source: ${esc(t.source)}</span></article>`;
 }
 
 const PAGE=60;
@@ -331,7 +339,31 @@ function rLag(){
 <h2>Every trade, longest gap first</h2>${r.slice(0,st.limit).map(t=>row(`${esc(t.ticker)} <span class="${t.type}">${t.type=="buy"?"bought":"sold"}</span>`,`${esc(t.name)} · traded ${fmt(t.traded)}, reported ${fmt(t.reported)}`,t.lag)).join("")}${more(r.length)}`;
 }
 
-const R={trades:rTrades,people:rPeople,lag:rLag};
+// Trump's Truth Social posts that name a company or the stock market (posts.json).
+let POSTS=[],BY_TK={};
+const setPosts=list=>{
+  POSTS=list.filter(p=>p&&/^\d{4}-\d{2}-\d{2}/.test(p.time)&&typeof p.text=="string").map(p=>({id:String(p.id),time:String(p.time),date:p.time.slice(0,10),text:p.text,url:/^https:\/\//.test(p.url)?p.url:"",tickers:(Array.isArray(p.tickers)?p.tickers:[]).map(String),market:!!p.market}));
+  BY_TK={};POSTS.forEach(p=>p.tickers.forEach(k=>(BY_TK[k]=BY_TK[k]||[]).push(p)));
+};
+// A post about the same stock in the 7 days before the trade.
+function hint(t){
+  const ps=(BY_TK[t.ticker]||[]).map(p=>[p,Math.round((pd(t.traded)-pd(p.date))/DAY)]).filter(([,d])=>d>=0&&d<=7).sort((a,b)=>a[1]-b[1]);
+  if(!ps.length)return"";
+  const [p,d]=ps[0];
+  return `<a class="hint" href="${esc(p.url)}" target="_blank" rel="noopener">Trump posted about ${esc(t.ticker)} ${d==0?"the same day as":d+(d==1?" day":" days")+" before"} this trade${ps.length>1?` (and ${ps.length-1} more time${ps.length>2?"s":""} that week)`:""}</a>`;
+}
+function rPosts(){
+  if(!POSTS.length)return `<p class="empty">Posts haven't loaded. They come from posts.json, which the update job writes.</p>`;
+  const q=(st.q||"").trim().toLowerCase();
+  const list=POSTS.filter(p=>!q||p.tickers.some(k=>k.toLowerCase()==q)||p.text.toLowerCase().includes(q));
+  const top=Object.entries(BY_TK).map(([k,v])=>[k,v.length]).sort((a,b)=>b[1]-a[1]).slice(0,8),max=top.length?top[0][1]:1;
+  const traded=k=>TR.filter(t=>t.ticker==k).length;
+  const bars=q?"":`<h2 style="font-size:22px;margin:0 0 8px">Companies Trump mentions most</h2>${top.map(([k,n])=>`<div class="lr" style="grid-template-columns:5em 1fr auto"><button class="tkc" data-tk="${esc(k)}">${esc(k)}</button><div class="lt"><i style="width:${n/max*100}%"></i></div><div>${n} post${n==1?"":"s"} · ${traded(k)} trades</div></div>`).join("")}<h2 style="font-size:22px;margin:28px 0 12px">Every post</h2>`;
+  const cards=list.slice(0,st.limit).map(p=>`<article class="card post"><div class="top"><b>${esc(p.time.replace(" "," · "))}</b><span class="tag" style="background:var(--ruby)">Truth Social</span></div><p>${esc(p.text.length>320?p.text.slice(0,320).replace(/\s\S*$/,"")+"…":p.text)}</p><div class="chips">${p.tickers.map(k=>`<button class="tkc" data-tk="${esc(k)}">${esc(k)}</button>`).join("")}${p.market?`<span class="mkt">Stock market</span>`:""}</div>${p.url?`<a href="${esc(p.url)}" target="_blank" rel="noopener">Open the post</a>`:""}</article>`).join("");
+  return `<style>.lt{position:relative;height:14px;background:var(--card);border:1px solid var(--line);border-radius:7px}.lt i{display:block;height:100%;border-radius:7px;background:var(--sap-t)}.lr{display:grid;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}</style>
+<p class="note">Donald Trump's Truth Social posts from the past year that name a company or talk about the stock market${q?`, filtered to “${esc(st.q)}”`:""}. Tap a ticker to see posts and trades for that stock. Trade cards show when he posted about a stock in the week before someone traded it.</p>${bars}${list.length?`<div class="grid">${cards}</div>${more(list.length)}`:`<p class="empty">No posts mention that.</p>`}`;
+}
+const R={trades:rTrades,people:rPeople,lag:rLag,posts:rPosts};
 const skel=()=>`<div class="grid sk">${Array.from({length:6},()=>`<div class="card"><div class="ln" style="width:40%;height:24px"></div><div class="ln" style="width:70%"></div><div class="ln" style="width:55%"></div><div class="ln" style="width:85%"></div><div class="ln" style="width:35%"></div></div>`).join("")}</div>`;
 let tok=0;
 function show(skeleton){
@@ -396,9 +428,10 @@ function suggest(){
   const cut=new Date(pd(latest())-90*DAY).toISOString().slice(0,10);
   const g={};TR.forEach(t=>{if(t.ticker.toLowerCase().startsWith(s)||t.company.toLowerCase().includes(s))(g[t.ticker]=g[t.ticker]||[]).push(t)});
   const keys=Object.keys(g).sort((a,b)=>g[b].length-g[a].length).slice(0,8);
-  res.innerHTML=keys.length?keys.map(k=>{const ts=g[k],rec=ts.filter(t=>t.reported>=cut),ppl=[...new Set(rec.map(t=>t.name.split(" ").slice(-1)[0]))];
+  res.innerHTML=keys.length?keys.map(k=>{const ts=g[k],rec=ts.filter(t=>t.reported>=cut),ppl=[...new Set(rec.map(t=>t.name.replace(/,?\s+(Jr|Sr|II|III|IV)\.?$/i,"").split(" ").slice(-1)[0]))];
     const b=rec.filter(t=>t.type=="buy").length,se=rec.filter(t=>t.type=="sell").length;
-    return `<button class="hit" role="option" data-k="${esc(k)}"><b>${esc(k)}</b> · ${esc(ts[0].company)}<small>${rec.length?`Last 90 days: ${b} buy${b==1?"":"s"}, ${se} sell${se==1?"":"s"} by ${esc(ppl.join(", "))}`:`No trades in the last 90 days · ${ts.length} older`}</small></button>`}).join(""):`<div class="empty">No politician in this snapshot traded “${esc(q.value)}”.</div>`;
+    const np=(BY_TK[k]||[]).length;
+    return `<button class="hit" role="option" data-k="${esc(k)}"><b>${esc(k)}</b> · ${esc(ts[0].company)}<small>${rec.length?`Last 90 days: ${b} buy${b==1?"":"s"}, ${se} sell${se==1?"":"s"} by ${esc(ppl.join(", "))}`:`No trades in the last 90 days · ${ts.length} older`}${np?` · Trump posted about it ${np} time${np==1?"":"s"}`:""}</small></button>`}).join(""):`<div class="empty">No politician in this snapshot traded “${esc(q.value)}”.</div>`;
   res.classList.add("show");
 }
 function pick(k){st.q=k;st.person="";q.value=k;res.classList.remove("show");if(st.tab=="people")setTab("trades");else show(true)}
@@ -413,6 +446,8 @@ document.addEventListener("click",e=>{
   if(f){const n=f.dataset.n;follows.has(n)?follows.delete(n):follows.add(n);saveF();show(false);document.querySelector(`.fol[data-n="${CSS.escape(n)}"]`)?.focus()}
   if(s){st.person=s.dataset.n;st.q="";q.value="";if(st.tab=="trades")show(true);else setTab("trades")}
   if(x){st.q="";st.person="";q.value="";collapse();show(true)}
+  const tk=e.target.closest(".tkc");
+  if(tk){st.q=tk.dataset.tk;st.person="";q.value=tk.dataset.tk;srch.classList.add("open");show(true)}
 });
 
 // Hash routing
@@ -427,7 +462,8 @@ const h0=location.hash.slice(1);
 if(R[h0])setTab(h0,true);
 view.innerHTML=skel();
 const SRC={House:"House Clerk filing",Senate:"Senate eFD filing",Billionaire:"SEC Form 4"};
-const useSnapshot=()=>{prep();drawFigs();show(false)};
+let ready=false;const useSnapshot=()=>{ready=true;prep();drawFigs();show(false)};
+fetch("posts.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{if(Array.isArray(d?.posts)){setPosts(d.posts);if(ready)show(false)}}).catch(()=>{});
 fetch("trades.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{
   const list=Array.isArray(d)?d:d?.trades,ok=s=>/^\d{4}-\d{2}-\d{2}$/.test(s);
   const live=(Array.isArray(list)?list:[]).filter(t=>t&&t.ticker&&ok(t.traded)&&ok(t.reported)&&SRC[t.group]).map(t=>({name:String(t.name),party:String(t.party||""),state:String(t.state||""),chamber:t.group,ticker:String(t.ticker),company:String(t.company||""),type:["buy","sell","exchange"].includes(t.type)?t.type:"exchange",amount:String(t.amount),traded:t.traded,reported:t.reported,owner:t.owner=="Self"?"":String(t.owner||""),source:SRC[t.group]+(t.ocr?" (scanned, read by OCR)":"")}));

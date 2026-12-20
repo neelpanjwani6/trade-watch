@@ -9,13 +9,20 @@ about ten bracket columns. This module:
 4. decides which boxes are ticked by measuring the ink inside each one.
 Companies are written by name, not ticker; tickers.py turns names into tickers.
 """
+import os
 import re
 import subprocess
 import tempfile
 
-import cv2
-import numpy as np
-import pytesseract
+# One thread per OCR worker. Pages already run in parallel; letting Tesseract and
+# OpenCV start their own threads on top makes them fight over the CPU and crawl.
+os.environ.setdefault("OMP_THREAD_LIMIT", "1")
+
+import cv2  # noqa: E402
+import numpy as np  # noqa: E402
+import pytesseract  # noqa: E402
+
+cv2.setNumThreads(1)
 
 DPI = 200
 # Search, not match: a grid line next to the text is often read as a stray "1".
